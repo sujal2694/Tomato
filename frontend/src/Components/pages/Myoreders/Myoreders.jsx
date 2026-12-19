@@ -1,51 +1,99 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react'
-import './Myorders.css'
-import { assets } from '../../../assets/assets'
-import { StoreContext } from '../../../Context/StoreContext'
-import axios from 'axios';
+import React, { useCallback, useContext, useEffect, useState } from "react";
+import "./Myorders.css";
+import { assets } from "../../../assets/assets";
+import { StoreContext } from "../../../Context/StoreContext";
+import axios from "axios";
+
+const ORDER_STEPS = ["Food Proccessing", "Out For Delivery", "Delivered"];
 
 const Myoreders = () => {
+  const [data, setData] = useState([]);
+  const { url, token } = useContext(StoreContext);
 
-    const [data,setData] = useState([]);
-    const {url,token} = useContext(StoreContext);
+  const fetch_oreders = useCallback(async () => {
+    try {
+      const response = await axios.post(url + "/api/order/userorders", {}, { headers: { token } });
+      if (response.data?.success && Array.isArray(response.data.data)) {
+        setData(response.data.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch orders:", error);
+    }
+  }, [token, url]);
 
-    const fetch_oreders = useCallback(async()=>{
-        const response = await axios.post(url+"/api/order/userorders",{},{headers:{token}});
-        setData(response.data.data);      
-    }, [token, url]);
-
-    useEffect(()=>{
-        if (token) {
-            fetch_oreders();
-        }
-    }, [token, fetch_oreders])
+  useEffect(() => {
+    if (token) {
+      fetch_oreders();
+    }
+  }, [token, fetch_oreders]);
 
   return (
-    <div className='my-orders'>
-      <h2>My Orders</h2>
-      <div className="container">
-        {data.map((order,index)=>{
-            return(
-                <div key={index} className="my-orders-order">
-                    <img src={assets.parcel_icon} alt="" />
-                    <p>{order.items.map((item,index)=>{
-                        if (index===order.items.length - 1) {
-                            return item.name+" x "+item.quantity;
-                        }
-                        else{
-                             return item.name+" x "+item.quantity+"' ";
-                        }
-                    })}</p>
-                    <p>${order.amount}.00</p>
-                    <p>Items: {order.items.length}</p>
-                    <p><span>&#x25cf;</span> <b>{order.status}</b></p>
-                    <button onClick={()=>fetch_oreders()}>Track Order</button>
-                </div>
-            )
-        })}
+    <div className="my-orders">
+      <div className="my-orders-header">
+        <div>
+          <h2>My Orders</h2>
+          <p>Track live preparation and delivery status for your orders</p>
+        </div>
+        {token && (
+          <button type="button" className="orders-refresh-btn" onClick={fetch_oreders}>
+            Refresh All
+          </button>
+        )}
       </div>
-    </div>
-  )
-}
 
-export default Myoreders
+      {data.length === 0 ? (
+        <div className="my-orders-empty">
+          <p>You have not placed any orders yet.</p>
+        </div>
+      ) : (
+        <div className="container">
+          {data.map((order, index) => {
+            const currentStep = Math.max(0, ORDER_STEPS.indexOf(order.status));
+            const isDelivered = order.status === "Delivered";
+            return (
+              <div key={order._id || index} className="my-orders-order">
+                <div className="order-top-row">
+                  <div className="order-identity">
+                    <img src={assets.parcel_icon} alt="" />
+                    <div>
+                      <p className="order-items-line">
+                        {order.items
+                          .map((item) => `${item.name} × ${item.quantity}`)
+                          .join(", ")}
+                      </p>
+                      <span className="order-meta tabular">
+                        {order.items.length} {order.items.length === 1 ? "item" : "items"} • Total ${order.amount}.00
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="order-actions">
+                    <span className={`order-status-pill ${isDelivered ? "delivered" : ""}`}>
+                      {order.status}
+                    </span>
+                    <button type="button" onClick={fetch_oreders}>
+                      Track Order
+                    </button>
+                  </div>
+                </div>
+
+                <div className="order-stepper" aria-label={`Order status: ${order.status}`}>
+                  {ORDER_STEPS.map((step, idx) => (
+                    <div key={step} className={`order-step ${idx <= currentStep ? "done" : ""}`}>
+                      <span className="step-dot" />
+                      <span className="step-label">
+                        {step === "Food Proccessing" ? "Preparing" : step}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Myoreders;

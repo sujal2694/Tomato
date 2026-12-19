@@ -1,63 +1,89 @@
-.explore-menu{
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+.explore-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 36px;
 }
 
-.explore-menu h1{
-    color: #262626;
-    font-weight: 500;
+.explore-menu-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.explore-menu-text{
-    max-width: 60%;
-    color: #808080;
+.explore-menu h2 {
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
-.explore-menu-list{
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 30px;
-    text-align: center;
-    margin: 20px 0;
-    overflow-x: scroll;
+.explore-menu-text {
+  color: var(--text-muted);
+  font-size: 14px;
+  margin-top: 4px;
 }
 
-.explore-menu-list::-webkit-scrollbar{
-    display: none;
+.explore-reset-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.explore-menu-list-item img{
-    width: 7.5vw;
-    min-width: 80px;
-    cursor: pointer;
-    border-radius: 50%;
-    transition: 0.2s;
+.explore-menu-list {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  scrollbar-width: none;
 }
 
-.explore-menu-list-item .active{
-    border: 4px solid tomato;
-    padding: 2px;
+.explore-menu-list::-webkit-scrollbar {
+  display: none;
 }
 
-.explore-menu-list-item p{
-    margin-top: 10px;
-    color: #747474;
-    font-size: max(1.4vw, 16px);
-    cursor: pointer;
+.explore-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease;
 }
 
-.explore-menu hr{
-    margin: 10px 0;
-    height: 2px;
-    background-color: #e2e2e2;
-    border: none;
+.explore-pill:first-child {
+  padding-left: 18px;
+  padding-right: 18px;
+  height: 48px;
 }
 
-@media (max-width: 1050px) {
-    .explore-menu-text{
-        min-width: 100%;
-        font-size: 14px;
-    }
+.explore-pill img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.explore-pill:hover {
+  border-color: var(--accent);
+}
+
+.explore-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }

@@ -4,70 +4,95 @@ import { StoreContext } from "../../../Context/StoreContext";
 import { useNavigate } from "react-router-dom";
 
 const Cart = () => {
-  const { cartItems, removeFromCart,addTocart, food_list, getTotalcartAmt, url } = useContext(StoreContext);
-  const navigate = useNavigate()
+  const { cartItems, removeFromCart, addTocart, food_list, getTotalcartAmt, getTotalCartCount, url } =
+    useContext(StoreContext);
+  const navigate = useNavigate();
+
+  const subtotal = getTotalcartAmt();
+  const deliveryFee = subtotal === 0 ? 0 : 10;
+  const total = subtotal + deliveryFee;
+  const itemCount = getTotalCartCount();
+
   return (
     <div className="cart">
-      <div className="cart-items">
-        <div className="cart-items-title">
-          <p>Items</p>
-          <p>Title</p>
-          <p>Price</p>
-          <p>Quantity</p>
-          <p>Total</p> 
-          <p>Add</p>
-          <p>Remove</p>
+      <div className="cart-header">
+        <div>
+          <h1>Your Cart</h1>
+          <p>{itemCount} {itemCount === 1 ? "item" : "items"} ready for checkout</p>
         </div>
-        <br />
-        <hr />
-        {food_list.map((item, index) => {
-          if (cartItems[item._id] > 0) {
-            return (
-              <div>
-                <div key={index} className="cart-items-title cart-items-item">
-                  <img src={url+"/images/"+item.image} alt="" />
-                  <p>{item.name}</p>
-                  <p>${item.price}</p>
-                  <p>{cartItems[item._id]}</p>
-                  <p>${item.price * cartItems[item._id]}</p>
-                  <p className="add-item" onClick={()=>addTocart(item._id)}>+</p>
-                  <p className="cross" onClick={()=>removeFromCart(item._id)}>X</p>
-                </div>
-                <hr />
-              </div>
-            );
-          }
-        })}
+        <button type="button" className="cart-continue-btn" onClick={() => navigate("/")}>
+          + Add More Food
+        </button>
       </div>
-      <div className="cart-bottom">
-        <div className="cart-total">
-          <h2>Cart Total</h2>
-            <div>
-              <div className="cart-total-details">
-                  <p>Sub Total</p>
-                  <p>${getTotalcartAmt()}</p>
-              </div>
-              <div className="cart-total-details">
-                <p>Delivery Fee</p>
-                <p>${getTotalcartAmt()===0?0:10}</p>
-              </div>
-              <div className="cart-total-details">
-                <p>Total</p>
-                <p>${getTotalcartAmt()===0?getTotalcartAmt():getTotalcartAmt()+10}</p>
-              </div>
-            </div>
-            <button onClick={()=>navigate("/Placeorder")}>PROCEED TO CHECKOUT</button>
+
+      {itemCount === 0 ? (
+        <div className="cart-empty-card">
+          <h2>Your cart is currently empty</h2>
+          <p>Explore the menu and add your favorite dishes to start an order.</p>
+          <button type="button" className="cart-primary-btn" onClick={() => navigate("/")}>
+            Browse Menu
+          </button>
         </div>
-        <div className="cart-promo-code">
-          <div>
-            <p>if you have promo code, Enter here</p>
-            <div className="cart-promo-code-input">
-              <input type="text" placeholder="promocode" />
-              <button>Submit</button>
+      ) : (
+        <div className="cart-layout">
+          <div className="cart-items-list">
+            {food_list.map((item) => {
+              const qty = cartItems[item._id] || 0;
+              if (qty <= 0) return null;
+              return (
+                <div key={item._id} className="cart-item-card">
+                  <img src={`${url}/images/${item.image}`} alt={item.name} />
+                  <div className="cart-item-details">
+                    <h3>{item.name}</h3>
+                    <span className="cart-item-unit tabular">${item.price} each</span>
+                  </div>
+                  <div className="cart-item-stepper">
+                    <button type="button" onClick={() => removeFromCart(item._id)} aria-label={`Remove one ${item.name}`}>
+                      -
+                    </button>
+                    <span className="tabular">{qty}</span>
+                    <button type="button" onClick={() => addTocart(item._id)} aria-label={`Add one ${item.name}`}>
+                      +
+                    </button>
+                  </div>
+                  <div className="cart-item-subtotal tabular">${item.price * qty}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="cart-sidebar">
+            <div className="cart-total">
+              <h2>Order Summary</h2>
+              <div className="cart-summary-rows">
+                <div className="cart-total-details">
+                  <p>Sub Total</p>
+                  <p className="tabular">${subtotal}</p>
+                </div>
+                <div className="cart-total-details">
+                  <p>Delivery Fee</p>
+                  <p className="tabular">${deliveryFee}</p>
+                </div>
+                <div className="cart-total-details total-line">
+                  <p>Total</p>
+                  <p className="tabular">${total}</p>
+                </div>
+              </div>
+              <button type="button" className="cart-primary-btn" onClick={() => navigate("/Placeorder")}>
+                PROCEED TO CHECKOUT
+              </button>
+            </div>
+
+            <div className="cart-promo-code">
+              <p>If you have a promo code, enter it here</p>
+              <div className="cart-promo-code-input">
+                <input type="text" placeholder="Promo code" />
+                <button type="button">Apply</button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

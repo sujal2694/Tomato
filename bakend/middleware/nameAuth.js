@@ -1,19 +1,37 @@
-import jwt from 'jsonwebtoken'
+import jwt from "jsonwebtoken";
 
-const authMiddleware = async(req,res,next)=>{
-    const {token} = req.headers;
-    if(!token){
-        return res.json({success:false,message:'Not authorised login again'})
+const extractToken = (req) => {
+    const authHeader = req.headers.authorization;
+    if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+        return authHeader.slice(7).trim();
     }
+    if (typeof req.headers.token === "string" && req.headers.token.trim()) {
+        return req.headers.token.trim();
+    }
+    return null;
+};
+
+const authMiddleware = async (req, res, next) => {
+    const token = extractToken(req);
+    if (!token) {
+        return res.status(401).json({ success: false, message: "Not authorised, login again" });
+    }
+
+    if (!process.env.JWT_SECRET) {
+        console.error("JWT_SECRET is not configured");
+        return res.status(500).json({ success: false, message: "Server configuration error" });
+    }
+
     try {
-        const token_decode = jwt.verify(token,process.env.JWT_SECRET);
-        req.body.userId = token_decode.id;
+        const tokenDecode = jwt.verify(token, process.env.JWT_SECRET);
+        if (!tokenDecode || typeof tokenDecode.id !== "string") {
+            return res.status(401).json({ success: false, message: "Invalid token" });
+        }
+        req.userId = tokenDecode.id;
         next();
     } catch (error) {
-        console.log(error);
-        res.json({success:false,message:"Error"});
+        return res.status(401).json({ success: false, message: "Invalid or expired token" });
     }
-
-}
+};
 
 export default authMiddleware;

@@ -1,25 +1,60 @@
-.app-download{
-    margin: auto auto;
-    margin-top: 100px;
-    font-size: max(3vw, 20px);
-    text-align: center;
-    font-weight: 500;
+.app-download {
+  margin: 56px 0 72px;
+  padding: 36px 40px;
+  border-radius: 26px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
 }
 
-.app-download-plateforms{
-    display: flex;
-    justify-content: center;
-    gap: max(2vw, 10px);
-    margin-top: 40px;
+.app-download-kicker {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 
-.app-download-plateforms img{
-    width: max(30vw, 120px);
-    max-width: 180px;
-    transition: 0.5s;
-    cursor: pointer;
+.app-download h2 {
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 700;
+  color: var(--text);
 }
 
-.app-download-plateforms img:hover{
-    scale: 1.05;
+.app-download p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 6px;
+  max-width: 460px;
+}
+
+.app-download-plateforms {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.app-download-plateforms img {
+  width: 150px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.app-download-plateforms img:hover {
+  transform: translateY(-2px);
+}
+
+@media (max-width: 640px) {
+  .app-download {
+    padding: 26px 22px;
+  }
 }

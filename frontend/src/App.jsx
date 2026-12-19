@@ -8,6 +8,7 @@ import Footer from './Components/Footer/Footer'
 import LoginPopup from './Components/LoginPopup/LoginPopup'
 import Verify from './Components/pages/Verify/Verify'
 import Myoreders from './Components/pages/Myoreders/Myoreders'
+import CartDrawer from './Components/CartDrawer/CartDrawer'
 
 
 
@@ -16,6 +17,7 @@ const App = () => {
   return (
   <>
   {showLogin?<LoginPopup setShowLogin={setShowLogin}/>:<></>}
+  <CartDrawer/>
     <div className='app'>
       <Navbar setShowLogin={setShowLogin}/>
       <Routes>

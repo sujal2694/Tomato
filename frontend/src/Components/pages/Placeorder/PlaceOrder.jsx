@@ -24,30 +24,38 @@ const PlaceOrder = () => {
     setData(data=>({...data,[name]:value}))
   }
 
-  const placeOrder = async(event)=>{
+  const placeOrder = async (event) => {
     event.preventDefault();
-    let orderItems = [];
-    food_list.map((item)=>{
-      if (cartItems[item._id]>0) {
-        let itemInfo = item;
-        itemInfo["quantity"] = cartItems[item._id];
-        orderItems.push(itemInfo);
+    const orderItems = [];
+    food_list.forEach((item) => {
+      if (cartItems[item._id] > 0) {
+        orderItems.push({
+          ...item,
+          quantity: cartItems[item._id],
+        });
       }
-    })
-    let orderData = {
-      address:data,
-      items:orderItems,
-      amount:getTotalcartAmt()+10,
+    });
+    const orderData = {
+      address: data,
+      items: orderItems,
+      amount: getTotalcartAmt() + 10,
+    };
+    try {
+      const response = await axios.post(url + "/api/order/place", orderData, { headers: { token } });
+      if (response.data.success && typeof response.data.session_url === "string") {
+        const parsedUrl = new URL(response.data.session_url);
+        if (parsedUrl.protocol === "https:" && parsedUrl.hostname.endsWith("stripe.com")) {
+          window.location.replace(parsedUrl.toString());
+        } else {
+          alert("Invalid payment redirect URL");
+        }
+      } else {
+        alert(response.data?.message || "Error");
+      }
+    } catch (error) {
+      alert(error.response?.data?.message || "Order placement failed");
     }
-    let response = await axios.post(url+"/api/order/place",orderData,{headers:{token}})
-    if (response.data.success) {
-      const {session_url} = response.data;
-      window.location.replace(session_url)
-    }
-    else{
-      alert("Error");
-    }
-  }
+  };
 
   const navigate = useNavigate();
 

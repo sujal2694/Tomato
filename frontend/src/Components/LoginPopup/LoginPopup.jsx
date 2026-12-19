@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import './LoginPopup.css'
 import { assets } from '../../assets/assets'
 import { StoreContext } from '../../Context/StoreContext'
@@ -15,6 +15,14 @@ const LoginPopup = ({setShowLogin}) => {
     password:""
   })
 
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setShowLogin(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [setShowLogin]);
+
   const onChangeHandler =(event)=>{
     const name = event.target.name;
     const value = event.target.value;
@@ -29,15 +37,18 @@ const LoginPopup = ({setShowLogin}) => {
     }else{
       newUrl += "/api/user/register"
     }
-    const response = await axios.post(newUrl,data);
+    try {
+      const response = await axios.post(newUrl, data);
 
-    if (response.data.success) {
-      setToken(response.data.token);
-      localStorage.setItem("token",response.data.token);
-      setShowLogin(false);
-    }
-    else{
-      alert(response.data.message)
+      if (response.data.success) {
+        setToken(response.data.token);
+        localStorage.setItem("token", response.data.token);
+        setShowLogin(false);
+      } else {
+        alert(response.data.message);
+      }
+    } catch (error) {
+      alert(error.response?.data?.message || "Authentication failed");
     }
   }
 
@@ -46,7 +57,9 @@ const LoginPopup = ({setShowLogin}) => {
       <form onSubmit={onLogin} className='login-popup-container'>
           <div className="login-popup-title">
             <h2>{currState}</h2>
-            <img src={assets.cross_icon} onClick={()=>setShowLogin(false)} alt="" srcSet=''/>
+            <button type="button" className="login-popup-close" onClick={()=>setShowLogin(false)} aria-label="Close login">
+              <img src={assets.cross_icon} alt="" />
+            </button>
           </div>
           <div className="login-popup-input">
             {currState==="Login"?<></>:<input name='name' onChange={onChangeHandler} value={data.name} type="text" placeholder='Your name' required/>}
