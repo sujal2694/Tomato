@@ -5,7 +5,6 @@ import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 
 const DELIVERY_FEE = 10;
-const INR_CONVERSION_RATE = 86;
 const MAX_ITEM_QUANTITY = 100;
 const ALLOWED_ORDER_STATUSES = new Set([
     "Food Proccessing",
@@ -57,7 +56,15 @@ const sanitizeAddress = (address) => {
 
 // placing user order from frontend
 const placeOrder = async (req, res) => {
-    const frontendUrl = process.env.FRONTEND_URL || "https://food-del-dve2.onrender.com";
+    const configuredFrontendUrl = process.env.FRONTEND_URL || "https://food-del-dve2.onrender.com";
+    const requestOrigin = req.headers.origin;
+    const localOrigins = new Set([
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+    ]);
+    const frontendUrl = localOrigins.has(requestOrigin) ? requestOrigin : configuredFrontendUrl;
 
     try {
         const { items, address } = req.body ?? {};
@@ -120,22 +127,22 @@ const placeOrder = async (req, res) => {
 
         const lineItems = verifiedItems.map((item) => ({
             price_data: {
-                currency: "inr",
+                currency: "usd",
                 product_data: {
                     name: item.name,
                 },
-                unit_amount: Math.round(item.price * 100 * INR_CONVERSION_RATE),
+                unit_amount: Math.round(item.price * 100),
             },
             quantity: item.quantity,
         }));
 
         lineItems.push({
             price_data: {
-                currency: "inr",
+                currency: "usd",
                 product_data: {
                     name: "Delivery Charges",
                 },
-                unit_amount: DELIVERY_FEE * 100 * INR_CONVERSION_RATE,
+                unit_amount: DELIVERY_FEE * 100,
             },
             quantity: 1,
         });
@@ -154,7 +161,6 @@ const placeOrder = async (req, res) => {
                 cancel_url: `${frontendUrl}/verify?success=false&orderId=${newOrder._id}`,
             });
         } catch (stripeError) {
-            await orderModel.findByIdAndDelete(newOrder._id);
             throw stripeError;
         }
 
@@ -165,6 +171,12 @@ const placeOrder = async (req, res) => {
         return res.json({ success: true, session_url: session.url });
     } catch (error) {
         console.error("Place order error:", error.message);
+        if (error?.type || error?.statusCode) {
+            return res.status(502).json({
+                success: false,
+                message: "Payment provider is unavailable. Please try again.",
+            });
+        }
         return res.status(500).json({ success: false, message: "Error" });
     }
 };
@@ -208,8 +220,33 @@ const verifyOrder = async (req, res) => {
             return res.status(400).json({ success: false, message: "Payment not verified" });
         }
 
-        if (order.payment === false) {
-            await orderModel.findByIdAndDelete(orderId);
+        if (order.payment === false && order.stripeSessionId) {
+            const stripe = getStripeClient();
+            let session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
+
+            if (
+                session.payment_status === "paid" &&
+                session.metadata?.orderId === orderId
+            ) {
+                await orderModel.findByIdAndUpdate(orderId, { payment: true });
+                return res.json({ success: true, message: "Paid" });
+            }
+
+            if (session.status === "open") {
+                try {
+                    await stripe.checkout.sessions.expire(order.stripeSessionId);
+                } catch (expireError) {
+                    session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
+                    if (
+                        session.payment_status === "paid" &&
+                        session.metadata?.orderId === orderId
+                    ) {
+                        await orderModel.findByIdAndUpdate(orderId, { payment: true });
+                        return res.json({ success: true, message: "Paid" });
+                    }
+                    if (expireError.code !== "invalid_request_error") throw expireError;
+                }
+            }
         }
         return res.json({ success: false, message: "Not Paid" });
     } catch (error) {
@@ -263,4 +300,40 @@ const updateStatus = async (req, res) => {
     }
 };
 
-export { verifyOrder, placeOrder, userorders, listorders, updateStatus };
+const stripeWebhook = async (req, res) => {
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+        return res.status(500).json({ success: false, message: "Webhook configuration error" });
+    }
+
+    let event;
+    try {
+        const stripe = getStripeClient();
+        event = stripe.webhooks.constructEvent(
+            req.body,
+            req.headers["stripe-signature"],
+            webhookSecret
+        );
+    } catch (error) {
+        return res.status(400).json({ success: false, message: "Invalid webhook signature" });
+    }
+
+    if (event.type === "checkout.session.completed") {
+        const session = event.data.object;
+        const orderId = session.metadata?.orderId;
+        if (
+            typeof orderId === "string" &&
+            mongoose.Types.ObjectId.isValid(orderId) &&
+            session.payment_status === "paid"
+        ) {
+            await orderModel.findByIdAndUpdate(orderId, {
+                payment: true,
+                stripeSessionId: session.id,
+            });
+        }
+    }
+
+    return res.json({ received: true });
+};
+
+export { verifyOrder, placeOrder, userorders, listorders, updateStatus, stripeWebhook };

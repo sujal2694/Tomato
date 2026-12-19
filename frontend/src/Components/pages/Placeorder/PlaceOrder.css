@@ -95,6 +95,11 @@
   background: var(--accent-hover);
 }
 
+.place-order .cart-total button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 @media (max-width: 860px) {
   .place-order {
     grid-template-columns: 1fr;

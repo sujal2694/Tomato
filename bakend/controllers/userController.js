@@ -20,7 +20,14 @@ const authenticateUser = async (email, password) => {
         return { error: { status: 401, message: "Invalid credentials" } };
     }
 
-    const user = await userModel.findOne({ email: normalizedEmail });
+    const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matches = await userModel.find({
+        email: { $regex: `^${escapedEmail}$`, $options: "i" },
+    }).limit(2).select("_id password");
+    if (matches.length !== 1) {
+        return { error: { status: 401, message: "Invalid credentials" } };
+    }
+    const user = matches[0];
     if (!user) {
         return { error: { status: 401, message: "Invalid credentials" } };
     }
@@ -73,7 +80,10 @@ const registerdUser = async (req, res) => {
             return res.status(400).json({ success: false, message: "Password must be between 8 and 72 characters" });
         }
 
-        const exists = await userModel.findOne({ email: normalizedEmail }).select("_id");
+        const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const exists = await userModel.findOne({
+            email: { $regex: `^${escapedEmail}$`, $options: "i" },
+        }).select("_id");
         if (exists) {
             return res.status(409).json({ success: false, message: "User already exists" });
         }

@@ -78,7 +78,7 @@ const Cart = () => {
                   <p className="tabular">${total}</p>
                 </div>
               </div>
-              <button type="button" className="cart-primary-btn" onClick={() => navigate("/Placeorder")}>
+              <button type="button" className="cart-primary-btn" onClick={() => navigate("/placeOrder")}>
                 PROCEED TO CHECKOUT
               </button>
             </div>

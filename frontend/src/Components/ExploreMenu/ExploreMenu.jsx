@@ -28,6 +28,7 @@ const ExploreMenu = ({ category, setCategory }) => {
           type="button"
           onClick={() => setCategory("All")}
           className={`explore-pill ${category === "All" ? "active" : ""}`}
+          aria-pressed={category === "All"}
         >
           <span>All Dishes</span>
         </button>
@@ -40,6 +41,7 @@ const ExploreMenu = ({ category, setCategory }) => {
               onClick={() => setCategory((prev) => (prev === item.menu_name ? "All" : item.menu_name))}
               key={index}
               className={`explore-pill ${isActive ? "active" : ""}`}
+              aria-pressed={isActive}
             >
               <img src={item.menu_image} alt={item.menu_name} />
               <span>{item.menu_name}</span>

@@ -2,8 +2,11 @@ import jwt from "jsonwebtoken";
 
 const extractToken = (req) => {
     const authHeader = req.headers.authorization;
-    if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
-        return authHeader.slice(7).trim();
+    if (typeof authHeader === "string") {
+        const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+        if (bearerMatch) {
+            return bearerMatch[1].trim();
+        }
     }
     if (typeof req.headers.token === "string" && req.headers.token.trim()) {
         return req.headers.token.trim();

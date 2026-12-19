@@ -122,7 +122,8 @@ select:focus-visible {
     transition: none;
   }
   .hero-scroll-cue,
-  .hero-bg-img {
+  .hero-bg-img,
+  .scroll-arrow {
     animation: none !important;
     transform: none !important;
     transition: none !important;

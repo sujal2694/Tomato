@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./CartDrawer.css";
 import { StoreContext } from "../../Context/StoreContext";
@@ -17,20 +17,48 @@ const CartDrawer = () => {
   } = useContext(StoreContext);
 
   const navigate = useNavigate();
+  const drawerRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
   useEffect(() => {
     if (!isCartOpen) return undefined;
 
+    previousFocusRef.current = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setIsCartOpen(false);
+      if (event.key === "Tab" && drawerRef.current) {
+        const focusable = Array.from(
+          drawerRef.current.querySelectorAll(
+            'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
+    closeButtonRef.current?.focus();
 
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocusRef.current instanceof HTMLElement) {
+        previousFocusRef.current.focus();
+      }
     };
   }, [isCartOpen, setIsCartOpen]);
 
@@ -48,13 +76,13 @@ const CartDrawer = () => {
 
   return (
     <div className="cart-drawer-backdrop" onClick={() => setIsCartOpen(false)}>
-      <aside className="cart-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Shopping cart">
+      <aside ref={drawerRef} className="cart-drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Shopping cart">
         <div className="cart-drawer-header">
           <div>
             <h3>Your Bag</h3>
             <p>{itemCount} {itemCount === 1 ? "item" : "items"}</p>
           </div>
-          <button type="button" className="cart-drawer-close" onClick={() => setIsCartOpen(false)} aria-label="Close cart">
+          <button ref={closeButtonRef} type="button" className="cart-drawer-close" onClick={() => setIsCartOpen(false)} aria-label="Close cart">
             ×
           </button>
         </div>

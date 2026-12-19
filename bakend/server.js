@@ -9,6 +9,7 @@ import foodRouter from "./routes/foodRoute.js";
 import userRouter from "./routes/userRoute.js";
 import cartRouter from "./routes/cartRoute.js";
 import orderRouter from "./routes/orderRoute.js";
+import { stripeWebhook } from "./controllers/orderController.js";
 
 // Validate critical secrets at startup
 const requiredEnv = ["MONGODB_URL", "JWT_SECRET", "STRIPE_SECRET_KEY"];
@@ -24,8 +25,6 @@ const app = express();
 const port = Number(process.env.PORT) || 4000;
 
 app.disable("x-powered-by");
-app.set("trust proxy", 1);
-
 // security headers (allow cross-origin image loading for frontend)
 app.use(
     helmet({
@@ -62,6 +61,11 @@ app.use(
 );
 
 // body parsing with size limit
+app.post(
+    "/api/order/webhook",
+    express.raw({ type: "application/json", limit: "100kb" }),
+    stripeWebhook
+);
 app.use(express.json({ limit: "100kb" }));
 
 // sanitize MongoDB operator keys and prototype pollution keys in req.body
@@ -109,6 +113,7 @@ const authLimiter = rateLimit({
     max: 25,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: (req) => req.socket?.remoteAddress || "unknown",
     message: { success: false, message: "Too many authentication attempts, please try again later" },
 });
 
@@ -151,6 +156,12 @@ app.use((err, req, res, next) => {
     }
     if (err && err.type === "entity.parse.failed") {
         return res.status(400).json({ success: false, message: "Invalid JSON payload" });
+    }
+    if (err && (err.type === "entity.too.large" || err.status === 413)) {
+        return res.status(413).json({ success: false, message: "Request payload is too large" });
+    }
+    if (err && (err.type === "charset.unsupported" || err.status === 415)) {
+        return res.status(415).json({ success: false, message: "Unsupported request charset" });
     }
     console.error("Unhandled error:", err?.message || err);
     return res.status(500).json({ success: false, message: "Internal server error" });

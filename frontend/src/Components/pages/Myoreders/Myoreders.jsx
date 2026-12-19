@@ -8,16 +8,25 @@ const ORDER_STEPS = ["Food Proccessing", "Out For Delivery", "Delivered"];
 
 const Myoreders = () => {
   const [data, setData] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fetchError, setFetchError] = useState("");
   const { url, token } = useContext(StoreContext);
 
   const fetch_oreders = useCallback(async () => {
+    setIsLoading(true);
+    setFetchError("");
     try {
       const response = await axios.post(url + "/api/order/userorders", {}, { headers: { token } });
       if (response.data?.success && Array.isArray(response.data.data)) {
         setData(response.data.data);
+      } else {
+        setFetchError("Unable to load your order history.");
       }
     } catch (error) {
       console.error("Failed to fetch orders:", error);
+      setFetchError("Unable to load your order history.");
+    } finally {
+      setIsLoading(false);
     }
   }, [token, url]);
 
@@ -41,7 +50,18 @@ const Myoreders = () => {
         )}
       </div>
 
-      {data.length === 0 ? (
+      {isLoading ? (
+        <div className="my-orders-empty" role="status">
+          <p>Loading your orders...</p>
+        </div>
+      ) : fetchError ? (
+        <div className="my-orders-empty" role="alert">
+          <p>{fetchError}</p>
+          <button type="button" className="orders-refresh-btn" onClick={fetch_oreders}>
+            Try Again
+          </button>
+        </div>
+      ) : data.length === 0 ? (
         <div className="my-orders-empty">
           <p>You have not placed any orders yet.</p>
         </div>

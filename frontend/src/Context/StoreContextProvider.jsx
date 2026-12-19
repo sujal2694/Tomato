@@ -4,11 +4,14 @@ import { StoreContext } from "./StoreContext.js";
 
 const StoreContextProvider = (props) => {
   const [cartItems, setCartItems] = useState({});
-  const url =
+  const url = (
     import.meta.env.VITE_API_URL ||
-    (import.meta.env.DEV ? "http://localhost:4000" : "https://tomato-server-p5p0.onrender.com");
+    (import.meta.env.DEV ? "http://localhost:4000" : "")
+  ).replace(/\/+$/, "");
   const [token, setToken] = useState("");
   const [food_list, setFood_list] = useState([]);
+  const [foodListLoading, setFoodListLoading] = useState(true);
+  const [foodListError, setFoodListError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("tomatoTheme") || "light");
@@ -75,13 +78,25 @@ const StoreContextProvider = (props) => {
   };
 
   const fetchFoodlist = useCallback(async () => {
+    setFoodListLoading(true);
+    setFoodListError("");
     try {
+      if (!url) {
+        throw new Error("VITE_API_URL is not configured");
+      }
       const response = await axios.get(url + "/api/food/list");
       if (response.data?.success && Array.isArray(response.data.data)) {
         setFood_list(response.data.data);
+      } else {
+        throw new Error("Food list response has an invalid format");
       }
     } catch (error) {
       console.error("Failed to load food list:", error);
+      setFoodListError(
+        "We couldn't load the menu. Check your API server connection and try again."
+      );
+    } finally {
+      setFoodListLoading(false);
     }
   }, [url]);
 
@@ -113,6 +128,9 @@ const StoreContextProvider = (props) => {
 
   const contextValue = {
     food_list,
+    foodListLoading,
+    foodListError,
+    fetchFoodlist,
     cartItems,
     setCartItems,
     addTocart,

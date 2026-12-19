@@ -6,6 +6,7 @@ import axios from "axios";
 
 const PlaceOrder = () => {
   const {getTotalcartAmt,token,food_list,cartItems,url} = useContext(StoreContext)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [data,setData] = useState({
     firstName:"",
     lastName:"",
@@ -26,6 +27,8 @@ const PlaceOrder = () => {
 
   const placeOrder = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     const orderItems = [];
     food_list.forEach((item) => {
       if (cartItems[item._id] > 0) {
@@ -44,7 +47,9 @@ const PlaceOrder = () => {
       const response = await axios.post(url + "/api/order/place", orderData, { headers: { token } });
       if (response.data.success && typeof response.data.session_url === "string") {
         const parsedUrl = new URL(response.data.session_url);
-        if (parsedUrl.protocol === "https:" && parsedUrl.hostname.endsWith("stripe.com")) {
+        const hostname = parsedUrl.hostname.toLowerCase();
+        const isStripeHost = hostname === "stripe.com" || hostname.endsWith(".stripe.com");
+        if (parsedUrl.protocol === "https:" && isStripeHost) {
           window.location.replace(parsedUrl.toString());
         } else {
           alert("Invalid payment redirect URL");
@@ -54,6 +59,8 @@ const PlaceOrder = () => {
       }
     } catch (error) {
       alert(error.response?.data?.message || "Order placement failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -108,7 +115,9 @@ const PlaceOrder = () => {
               </p>
             </div>
           </div>
-          <button type="submit">PROCEED TO PAYMENT</button>
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "CREATING CHECKOUT..." : "PROCEED TO PAYMENT"}
+          </button>
         </div>
       </div>
     </form>
